@@ -1,0 +1,24 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: swift test
+      - name: Smoke test the release build
+        run: |
+          swift build -c release
+          B="$(swift build -c release --show-bin-path)/colormkdir"
+          cd "$RUNNER_TEMP"
+          "$B" --version
+          "$B" -l
+          "$B" -m red red
+          "$B" -p -m '#00c7be' a/b/c
+          "$B" -c b red
+          "$B" -r red

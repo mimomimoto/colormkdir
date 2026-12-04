@@ -1,0 +1,64 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the source version
+        run: |
+          VERSION="${TAG#v}"
+          grep -q "colormkdirVersion = \"$VERSION\"" Sources/ColorMkdirCore/Version.swift || {
+            echo "::error::$TAG does not match colormkdirVersion in Sources/ColorMkdirCore/Version.swift"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - run: swift test
+
+      - name: Build a universal binary
+        run: |
+          swift build -c release --arch arm64 --arch x86_64
+          BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/colormkdir"
+          lipo -archs "$BIN"
+          codesign --force --sign - "$BIN"
+          mkdir dist
+          cp "$BIN" LICENSE README.md dist/
+          tar -czf "colormkdir-$VERSION.tar.gz" -C dist .
+          echo "SHA256=$(shasum -a 256 "colormkdir-$VERSION.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" "colormkdir-$VERSION.tar.gz" \
+            --title "colormkdir $VERSION" --generate-notes \
+            --notes "SHA-256 of colormkdir-$VERSION.tar.gz: \`$SHA256\`"
+
+      # Needs a `TAP_GITHUB_TOKEN` secret (fine-grained token with Contents: write
+      # on mimomimoto/homebrew-tap). Without it, update the formula by hand.
+      - name: Update the Homebrew formula
+        env:
+          TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
+        run: |
+          if [ -z "$TAP_GITHUB_TOKEN" ]; then
+            echo "::notice::TAP_GITHUB_TOKEN is not set; update mimomimoto/homebrew-tap by hand (sha256 $SHA256)."
+            exit 0
+          fi
+          git clone "https://x-access-token:$TAP_GITHUB_TOKEN@github.com/mimomimoto/homebrew-tap.git" tap
+          sed -i '' -E \
+            -e "s|^  url \".*\"|  url \"https://github.com/mimomimoto/colormkdir/releases/download/$TAG/colormkdir-$VERSION.tar.gz\"|" \
+            -e "s|^  sha256 \".*\"|  sha256 \"$SHA256\"|" \
+            tap/Formula/colormkdir.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "colormkdir $VERSION"
+          git push
