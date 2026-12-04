@@ -2,84 +2,92 @@
   <img width="300" alt="colormkdir logo" src="https://user-images.githubusercontent.com/99246880/224245097-6d4617a3-6987-43ad-81af-6b4696e7c9fc.png" />
 </div>
 
-**Table of Contents**
-- [colormkdir](#colormkdir)
-- [Demo](#demo)
-- [Installation](#Installation)
-    - [Use Homebrew](#use_homebrew)
-    - [Manual Installation](#manual_installation)
-- [Usage](#usage)
-    - [Create color list](#create_color_list)
-    - [Update color list](#update_color_list)
-    - [Make directory in specified color](#make_directory_in_specified_color)
-    - [Change directory color as specified color](#change_directory_color_as_specified_color)
-    - [Help command](#help_command)
-
 # colormkdir
-`colormkdir` is a CLI for macOS to customize folder color. 
-It can make directory in specified color. Also, it can manage color list by editing json file.
 
-# Demo
-![demo.gif](https://user-images.githubusercontent.com/99246880/224244901-8ff520df-f383-4c35-a185-dba17773eabd.gif)
+[![build](https://github.com/mimomimoto/colormkdir/actions/workflows/build.yml/badge.svg)](https://github.com/mimomimoto/colormkdir/actions/workflows/build.yml)
 
-# Installation
-**Supported platforms**
+`colormkdir` is a macOS command-line tool that makes folders with a colored Finder icon, or recolors existing ones.
 
-* **macOS**
+![colored folders](docs/colors.png)
 
-## Use Homebrew
+- **No dependencies** — a single native Swift binary (no Python, no pip packages).
+- **Always matches your macOS** — icons are generated on the fly from the system folder icon of the macOS you are running.
+- **Any color** — use a built-in name, your own named colors, or any hex code.
 
-```
+## Installation
+
+Requires macOS 12 or later.
+
+### Homebrew
+
+```sh
 brew install mimomimoto/tap/colormkdir
 ```
-`colormkdir` use python3 and you need to install some libraries.
 
-```
-pip install pyobjc pillow glob2
-```
-## Manual Installation
-1. git clone this repository.
-2. Write PATH to `~/.zshrc`.
-3. Change `colormkdir` permission by using chmod.
-4. run `source ~/.zshrc`.
-5. `pip install pyobjc pillow glob2 `
+### From source
 
-> `colormkdir` use your global python environment. If you don't want to install these libraries in your global environment, you should edit colormkdir.sh (line 64).
-
-# Usage
-## Create color list
-Color list is managed by JSON file. (If you use Homebrew, the file path is '/opt/homebrew/Cellar/colormkdir/0.0.1/libexec/color_list.json' in my case) You need to decide `color name` and `color code` as shown below. (It is a default definition)
+```sh
+git clone https://github.com/mimomimoto/colormkdir.git
+cd colormkdir
+swift build -c release
+cp .build/release/colormkdir /usr/local/bin/   # or anywhere on your PATH
 ```
+
+## Usage
+
+```sh
+colormkdir -m red Projects            # make a red folder
+colormkdir -m b src docs tests        # make several blue folders
+colormkdir -p -m '#00c7be' a/b/c      # make intermediate dirs too; any hex color works
+colormkdir -c green Projects          # recolor an existing folder
+colormkdir -r Projects                # reset to the default folder icon
+colormkdir -l                         # list available colors
+colormkdir -h                         # help
+```
+
+| Option | Description |
+| --- | --- |
+| `-m <color> <dir>...` | Make directories with a colored icon. Fails if a directory already exists. |
+| `-p`, `--parents` | With `-m`, create intermediate directories and accept existing directories. |
+| `-c <color> <dir>...` | Change the color of existing directories. |
+| `-r <dir>...` | Reset directories to the default icon. |
+| `-l` | List available colors. |
+| `--version` | Show version. |
+
+## Colors
+
+Built-in colors follow the macOS system palette:
+
+| Name | Short | Code |
+| --- | --- | --- |
+| red | `r` | `#ff3b30` |
+| orange | `o` | `#ff9500` |
+| yellow | `y` | `#ffcc00` |
+| green | `g` | `#34c759` |
+| blue | `b` | `#007aff` |
+| purple | `p` | `#af52de` |
+| pink | | `#ff2d55` |
+| gray / grey | | `#8e8e93` |
+
+To add your own colors or override the built-in ones, create
+`~/.config/colormkdir/colors.json` (or `$XDG_CONFIG_HOME/colormkdir/colors.json`):
+
+```json
 {
-    "r":"#ff0000",
-    "b":"#1e90ff",
-    "g":"#3cb371",
-    "y":"#ffff00",
-    "p":"#9400d3",
-    "o":"#ff7f50"
+  "work": "#5856d6",
+  "r": "#e53935"
 }
 ```
 
-## Update color list
-After change color list, you need to run command for updating color list. 
-```
-colormkdir -u
-```
+Changes take effect immediately.
 
-## Make directory in specified color
-```
-colormkdir -m [value] <directory name>
-```
-[value] is `color name` defined in color list. If directory name is already exsisted, it will be error.
+## Upgrading from 0.0.1
 
-## Change directory color as specified color
-```
-colormkdir -c [value] <directory name>
-```
-[value] is `color name` defined in color list. If directory name is not exsisted, it will be error.
+- Python, `pyobjc`, `pillow` and `glob2` are no longer needed. You can uninstall them.
+- `colormkdir -u` is no longer needed; icons are generated on demand.
+- The color list moved from the install directory's `color_list.json` to `~/.config/colormkdir/colors.json`, and the format is unchanged. Copy your custom entries there.
+- The built-in colors now use the macOS system palette.
 
-## Help command
-```
-colormkdir -h
-```
+## License
 
+[MIT](LICENSE)

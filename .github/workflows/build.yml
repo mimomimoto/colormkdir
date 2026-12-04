@@ -1,0 +1,20 @@
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift build -c release
+      - name: Smoke test
+        run: |
+          B=.build/release/colormkdir
+          $B --version
+          $B -l
+          $B -m r "$RUNNER_TEMP/red"
+          $B -p -m '#00c7be' "$RUNNER_TEMP/a/b/c"
+          $B -c b "$RUNNER_TEMP/red"
+          $B -r "$RUNNER_TEMP/red"
